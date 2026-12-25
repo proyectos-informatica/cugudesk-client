@@ -10,6 +10,16 @@
 | 4 | `agent` en Linux, con y sin entorno gráfico | — |
 | 5 | `technician` en iOS; macOS | Cuenta de Apple Developer |
 
+## Pendiente
+
+- [ ] **Acciones con Node.js 20.** GitHub avisa de que `actions/checkout` (v4) y `KyleMayes/install-llvm-action`
+  (v2.0.9) usan una versión retirada y las fuerza a Node.js 24. Hoy funcionan. Hay que pasar a una versión que
+  declare Node.js 24, fijada por SHA, tras leer sus cambios. De `checkout` ya existe (v7); de
+  `install-llvm-action` v2.0.9 es la última y sigue en Node.js 20, así que habrá que esperar o descargar LLVM
+  directamente con su hash. Se cierra cuando la compilación pasa en verde sin el
+  aviso y `check.py` sigue exigiendo el SHA.
+- [ ] **Política de privacidad propia**, antes de distribuir el programa.
+
 ## Móvil para técnicos
 
 Preparado ya:

@@ -249,16 +249,24 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  // Lomira (P7), ver cugu/BRAND.md. Sobre [cyan] el texto va en [navy]: en blanco
+  // no se lee. [accent] y [button] son tonos más oscuros del mismo cian, para los
+  // fondos con texto o iconos blancos y para el tema claro.
+  static const Color navy = Color(0xFF0F172A);
+  static const Color navySurface = Color(0xFF1E293B);
+  static const Color cyan = Color(0xFF06B6D4);
+  static const String fontText = 'Inter';
+  static const String fontCode = 'JetBrainsMono';
+  static const Color accent = Color(0xFF0E7490);
+  static const Color accent50 = Color(0x770E7490);
+  static const Color accent80 = Color(0xAA0E7490);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = accent;
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color button = Color(0xFF0891B2);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -373,6 +381,7 @@ class MyTheme {
     // https://stackoverflow.com/questions/77537315/after-upgrading-to-flutter-3-16-the-app-bar-background-color-button-size-and
     useMaterial3: false,
     brightness: Brightness.light,
+    fontFamily: fontText,
     hoverColor: Color.fromARGB(255, 224, 224, 224),
     scaffoldBackgroundColor: Colors.white,
     dialogBackgroundColor: Colors.white,
@@ -452,7 +461,10 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: navy,
+        secondary: accent,
+        onSecondary: Colors.white,
+        background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -471,10 +483,12 @@ class MyTheme {
   static ThemeData darkTheme = ThemeData(
     useMaterial3: false,
     brightness: Brightness.dark,
-    hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    fontFamily: fontText,
+    hoverColor: Color(0xFF334155),
+    scaffoldBackgroundColor: navy,
+    dialogBackgroundColor: navy,
     appBarTheme: AppBarTheme(
+      backgroundColor: navy,
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogTheme(
@@ -483,14 +497,14 @@ class MyTheme {
         borderRadius: BorderRadius.circular(18.0),
         side: BorderSide(
           width: 1,
-          color: Color(0xFF24252B),
+          color: navySurface,
         ),
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
+            fillColor: navySurface,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
@@ -506,10 +520,10 @@ class MyTheme {
       labelLarge: TextStyle(
         fontSize: 16.0,
         fontWeight: FontWeight.bold,
-        color: accent80,
+        color: cyan,
       ),
     ),
-    cardColor: Color(0xFF24252B),
+    cardColor: navySurface,
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.white70,
@@ -543,7 +557,7 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Color(0xFF24252B),
+        backgroundColor: navySurface,
         side: BorderSide(color: Colors.white12, width: 0.5),
         disabledForegroundColor: Colors.white70,
         foregroundColor: Colors.white70,
@@ -560,9 +574,11 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
-      secondary: accent,
-      background: Color(0xFF24252B),
+      primary: cyan,
+      onPrimary: navy,
+      secondary: cyan,
+      onSecondary: navy,
+      background: navySurface,
     ),
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
@@ -1321,7 +1337,7 @@ Color? _msgboxColor(String type) {
   if (type.contains("error") || type == "re-input-password") {
     return Color(0xFFE04F5F);
   }
-  return Color(0xFF2C8CFF);
+  return MyTheme.button;
 }
 
 Widget msgboxIcon(String type) {
@@ -3640,9 +3656,28 @@ class _LogoState extends State<_Logo> {
             child: image,
           ).marginOnly(left: 12, right: 12, top: 12);
         }
-        return const Offstage();
+        return const _LomiraLogo();
       },
     );
+  }
+}
+
+/// Símbolo y nombre de Lomira (P7).
+class _LomiraLogo extends StatelessWidget {
+  const _LomiraLogo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        loadIcon(36),
+        Text(
+          bind.mainGetAppNameSync(),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+        ).marginOnly(left: 10),
+      ],
+    ).marginOnly(left: 12, right: 12, top: 12);
   }
 }
 
