@@ -2241,7 +2241,7 @@ setEnvTerminalAdmin() {
   bind.mainSetEnv(key: 'IS_TERMINAL_ADMIN', value: 'Y');
 }
 
-/// CuguDesk (P3): solo se atiende `cugudesk://launch/<token>`. El token no se
+/// Lomira (P3): solo se atiende `lomira://launch/<token>`. El token no se
 /// escribe en ningún registro, y Rust valida el enlace y lo canjea.
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   final link = uriString ??
@@ -2267,20 +2267,20 @@ Future<void> _openLaunchLink(String link) async {
     if (error == null) {
       final String id = launch['id'];
       final String loginMethod = launch['login_method'];
-      switch (launch['kind']) {
-        case 'remote_desktop':
-          await rustDeskWinManager.newRemoteDesktop(id,
+      final String kind = launch['kind'];
+      if (isMobile) {
+        // En el móvil no hay ventanas: cada sesión es una página.
+        final context = Get.context;
+        if (context == null || !_launchKinds.contains(kind)) {
+          error = 'unexpected';
+        } else {
+          connect(context, id,
+              isFileTransfer: kind == 'file_transfer',
+              isTerminal: kind == 'terminal',
               loginMethod: loginMethod);
-          break;
-        case 'file_transfer':
-          await rustDeskWinManager.newFileTransfer(id,
-              loginMethod: loginMethod);
-          break;
-        case 'terminal':
-          await rustDeskWinManager.newTerminal(id, loginMethod: loginMethod);
-          break;
-        default:
-          error = 'bad_response';
+        }
+      } else {
+        error = await _openLaunchWindow(id, kind, loginMethod);
       }
     }
   } catch (_) {
@@ -2294,10 +2294,29 @@ Future<void> _openLaunchLink(String link) async {
   showToast(_launchErrorText(error), timeout: const Duration(seconds: 8));
 }
 
+const _launchKinds = ['remote_desktop', 'file_transfer', 'terminal'];
+
+Future<String?> _openLaunchWindow(
+    String id, String kind, String loginMethod) async {
+  switch (kind) {
+    case 'remote_desktop':
+      await rustDeskWinManager.newRemoteDesktop(id, loginMethod: loginMethod);
+      return null;
+    case 'file_transfer':
+      await rustDeskWinManager.newFileTransfer(id, loginMethod: loginMethod);
+      return null;
+    case 'terminal':
+      await rustDeskWinManager.newTerminal(id, loginMethod: loginMethod);
+      return null;
+    default:
+      return 'bad_response';
+  }
+}
+
 String _launchErrorText(String error) {
   switch (error) {
     case 'not_supported':
-      return 'Esta versión de CuguDesk no inicia conexiones.';
+      return 'Esta versión de Lomira no inicia conexiones.';
     case 'invalid_link':
       return 'El enlace no es válido.';
     case 'network':
@@ -2374,7 +2393,7 @@ connect(BuildContext context, String id,
     bool? isSharedPassword,
     String loginMethod = ''}) async {
   if (id == '') return;
-  // CuguDesk (P3): cada conexión necesita un permiso del backend, que la
+  // Lomira (P3): cada conexión necesita un permiso del backend, que la
   // registra. Rust lo exige igualmente; esto solo da un mensaje claro.
   if (!loginMethod.startsWith('cugu:')) {
     showToast('Inicia la conexión desde la consola de soporte.');

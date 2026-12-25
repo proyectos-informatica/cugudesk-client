@@ -143,7 +143,7 @@ pub fn core_main() -> Option<CoreMainAction> {
     }
     #[cfg(feature = "flutter")]
     if _is_flutter_invoke_new_connection {
-        // CuguDesk (P3): estas opciones aceptan contraseñas y otros servidores.
+        // Lomira (P3): estas opciones aceptan contraseñas y otros servidores.
         // Solo se conecta con el enlace que entrega el backend.
         eprintln!("Connections can only be started from the support console");
         return None;
@@ -501,7 +501,7 @@ pub fn core_main() -> Option<CoreMainAction> {
             }
             return None;
         } else if args[0] == "--config" {
-            // CuguDesk (P2): el servidor y la clave están fijados al compilar.
+            // Lomira (P2): el servidor y la clave están fijados al compilar.
             println!("The server is fixed in this build!");
             return None;
         } else if args[0] == "--option" {

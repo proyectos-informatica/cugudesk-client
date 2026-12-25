@@ -322,7 +322,7 @@ pub fn session_close(session_id: SessionID) {
     }
 }
 
-/// CuguDesk (P4): canjea el enlace del backend. La respuesta no lleva secretos.
+/// Lomira (P4): canjea el enlace del backend. La respuesta no lleva secretos.
 pub fn cugu_redeem_launch(link: String) -> String {
     crate::cugu_launch::redeem(&link)
 }

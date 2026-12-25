@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-# Lógica propia de CuguDesk sin dependencias de RustDesk, para poder probarla
+# Lógica propia de Lomira sin dependencias de RustDesk, para poder probarla
 # en segundos. La configuración llega solo por variables de entorno al compilar.
 
 [dependencies]

@@ -2838,7 +2838,7 @@ pub struct LoginConfigHandler {
     password: Vec<u8>, // remember password for reconnect
     pub remember: bool,
     login_method: login_method::LoginMethod,
-    /// CuguDesk (P6): avisos de inicio y fin de esta sesión.
+    /// Lomira (P6): avisos de inicio y fin de esta sesión.
     pub(crate) cugu_report: Option<Arc<crate::cugu_launch::Report>>,
     config: PeerConfig,
     pub port_forward: (String, i32),

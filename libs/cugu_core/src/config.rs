@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-pub const APP_NAME: &str = "CuguDesk";
+pub const APP_NAME: &str = "Lomira";
 pub const RENDEZVOUS_SERVER: &str = env!("CUGU_RENDEZVOUS_SERVER");
 pub const RELAY_SERVER: &str = env!("CUGU_RELAY_SERVER");
 pub const SERVER_PUBLIC_KEY: &str = env!("CUGU_SERVER_PUBLIC_KEY");

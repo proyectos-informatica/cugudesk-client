@@ -2209,7 +2209,7 @@ pub fn prepare_custom_client_update() -> ResultType<bool> {
     Ok(true)
 }
 
-/// CuguDesk (P2): RustDesk saca de aquí el servidor y la clave, por delante de
+/// Lomira (P2): RustDesk saca de aquí el servidor y la clave, por delante de
 /// cualquier ajuste, leyendo el nombre del ejecutable. Se devuelven los del
 /// binario: renombrarlo a `host=…,key=….exe` no cambia nada.
 pub fn get_license_from_exe_name() -> ResultType<CustomServer> {
@@ -5019,7 +5019,7 @@ mod tests {
     #[test]
     fn cugu_renaming_the_exe_does_not_change_the_server() {
         let key = crate::common::PORTABLE_APPNAME_RUNTIME_ENV_KEY;
-        std::env::set_var(key, "CuguDesk-host=evil.example,key=evil,relay=evil.example.exe");
+        std::env::set_var(key, "Lomira-host=evil.example,key=evil,relay=evil.example.exe");
         let server = get_license_from_exe_name();
         std::env::remove_var(key);
         let server = server.unwrap();

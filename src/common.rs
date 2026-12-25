@@ -1275,7 +1275,7 @@ pub fn get_custom_rendezvous_server(custom: String) -> String {
     "".to_owned()
 }
 
-/// CuguDesk (P1): no hay servidor de API de RustDesk. Sin este valor no se
+/// Lomira (P1): no hay servidor de API de RustDesk. Sin este valor no se
 /// envían latidos, inventario ni auditoría por HTTP a un puerto derivado de hbbs.
 #[inline]
 pub fn get_api_server(_api: String, _custom: String) -> String {
@@ -2477,7 +2477,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
-/// CuguDesk (P1): la configuración va dentro del binario. No se lee ningún
+/// Lomira (P1): la configuración va dentro del binario. No se lee ningún
 /// archivo, así que un `custom.txt` junto al ejecutable no tiene efecto.
 pub fn load_custom_client() {
     apply_custom_client(cugu_core::config::custom_client(cugu_core::config::role()));
@@ -2559,7 +2559,7 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
-/// CuguDesk (P1): se ignora la configuración externa, aunque venga firmada por RustDesk.
+/// Lomira (P1): se ignora la configuración externa, aunque venga firmada por RustDesk.
 pub fn read_custom_client(_config: &str) {
     load_custom_client();
 }
@@ -3226,7 +3226,7 @@ mod tests {
     fn cugu_embedded_settings_cannot_be_replaced() {
         read_custom_client("cualquier configuración externa");
         assert_eq!(get_app_name(), cugu_core::config::APP_NAME);
-        assert_eq!(get_uri_prefix(), "cugudesk://");
+        assert_eq!(get_uri_prefix(), "lomira://");
         for (key, value) in [
             ("custom-rendezvous-server", cugu_core::config::RENDEZVOUS_SERVER),
             ("relay-server", cugu_core::config::RELAY_SERVER),

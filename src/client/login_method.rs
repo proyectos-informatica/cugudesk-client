@@ -5,7 +5,7 @@ pub(super) enum LoginMethod {
     #[default]
     Automatic,
     RequestApproval,
-    /// CuguDesk (P5): contraseña del canje. Se usa, pero nunca se guarda.
+    /// Lomira (P5): contraseña del canje. Se usa, pero nunca se guarda.
     OneTime,
 }
 

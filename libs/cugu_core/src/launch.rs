@@ -3,7 +3,7 @@
 
 use serde_derive::Deserialize;
 
-const LINK_PREFIX: &str = "cugudesk://launch/";
+const LINK_PREFIX: &str = "lomira://launch/";
 const TOKEN_LEN: usize = 43;
 
 fn is_token(value: &str) -> bool {
@@ -14,7 +14,7 @@ fn is_url_safe(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'-' || b == b'_'
 }
 
-/// Token de `cugudesk://launch/<token>`. Cualquier otra forma se rechaza.
+/// Token de `lomira://launch/<token>`. Cualquier otra forma se rechaza.
 pub fn parse_link(link: &str) -> Option<&str> {
     link.strip_prefix(LINK_PREFIX).filter(|token| is_token(token))
 }
@@ -104,22 +104,23 @@ mod tests {
     #[test]
     fn only_the_launch_link_is_accepted() {
         let token = format!("{}-_", "aZ9".repeat(14))[..43].to_owned();
-        assert_eq!(parse_link(&format!("cugudesk://launch/{}", token)), Some(token.as_str()));
+        assert_eq!(parse_link(&format!("lomira://launch/{}", token)), Some(token.as_str()));
         for bad in [
             String::new(),
-            "cugudesk://".to_owned(),
-            "cugudesk://launch/".to_owned(),
-            "cugudesk://123456789?password=x".to_owned(),
-            "cugudesk://connect/123456789?key=x".to_owned(),
-            "cugudesk://config/abc".to_owned(),
+            "lomira://".to_owned(),
+            "lomira://launch/".to_owned(),
+            "lomira://123456789?password=x".to_owned(),
+            "lomira://connect/123456789?key=x".to_owned(),
+            "lomira://config/abc".to_owned(),
             format!("rustdesk://launch/{}", token),
-            format!("cugudesk://launch/{}/", token),
-            format!("cugudesk://launch/{}?server=evil.example", token),
-            format!("cugudesk://launch/{}x", token),
-            format!("cugudesk://launch/{}", &token[1..]),
-            format!("cugudesk://launch/{}.", &token[1..]),
-            format!(" cugudesk://launch/{}", token),
-            format!("--connect cugudesk://launch/{}", token),
+            format!("lomira://launch/{}/", token),
+            format!("rustdesk://launch/{}", token),
+            format!("lomira://launch/{}?server=evil.example", token),
+            format!("lomira://launch/{}x", token),
+            format!("lomira://launch/{}", &token[1..]),
+            format!("lomira://launch/{}.", &token[1..]),
+            format!(" lomira://launch/{}", token),
+            format!("--connect lomira://launch/{}", token),
         ] {
             assert_eq!(parse_link(&bad), None, "{}", bad);
         }

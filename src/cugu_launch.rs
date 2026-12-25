@@ -130,7 +130,7 @@ fn post(path: &str, bearer: Option<&str>, body: &Value) -> ResultType<(u16, Vec<
     Ok((status, content))
 }
 
-/// Canjea `cugudesk://launch/<token>`. Devuelve JSON para la interfaz, sin
+/// Canjea `lomira://launch/<token>`. Devuelve JSON para la interfaz, sin
 /// secretos: `{id, kind, login_method}` o `{error}`.
 pub(crate) fn redeem(link: &str) -> String {
     match redeem_link(config::role(), link) {
@@ -280,10 +280,10 @@ mod tests {
 
     #[test]
     fn only_the_technician_redeems_and_only_launch_links() {
-        let link = format!("cugudesk://launch/{}", "t".repeat(43));
+        let link = format!("lomira://launch/{}", "t".repeat(43));
         assert_eq!(redeem_link(Role::Agent, &link).unwrap_err(), "not_supported");
         assert_eq!(
-            redeem_link(Role::Technician, "cugudesk://123456789?password=x").unwrap_err(),
+            redeem_link(Role::Technician, "lomira://123456789?password=x").unwrap_err(),
             "invalid_link"
         );
     }
