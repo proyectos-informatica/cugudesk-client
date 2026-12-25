@@ -1,0 +1,279 @@
+name: build-release
+
+# Compila sin ningún secreto. El dominio, la clave pública y la API llegan de
+# las variables del repositorio (Settings → Variables → Actions):
+#   CUGU_RENDEZVOUS_SERVER, CUGU_RELAY_SERVER, CUGU_SERVER_PUBLIC_KEY, CUGU_API_ORIGIN
+# Los pull requests usan valores de prueba que no llevan a ningún servidor.
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["client-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CUGU_RENDEZVOUS_SERVER: ${{ github.event_name == 'pull_request' && 'hbbs.example.invalid' || vars.CUGU_RENDEZVOUS_SERVER }}
+  CUGU_RELAY_SERVER: ${{ github.event_name == 'pull_request' && 'hbbr.example.invalid' || vars.CUGU_RELAY_SERVER }}
+  CUGU_SERVER_PUBLIC_KEY: ${{ github.event_name == 'pull_request' && 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' || vars.CUGU_SERVER_PUBLIC_KEY }}
+  CUGU_API_ORIGIN: ${{ github.event_name == 'pull_request' && 'https://api.example.invalid' || vars.CUGU_API_ORIGIN }}
+  # Las mismas versiones que RustDesk 1.5.5.
+  RUST_VERSION: "1.75"
+  FLUTTER_VERSION: "3.24.5"
+  LLVM_VERSION: "15.0.6"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VCPKG_BINARY_SOURCES: "clear"
+
+jobs:
+  validate:
+    name: Validar
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          # Hace falta la historia para comprobar de qué commit de RustDesk se parte.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Comprobar base, workflow, secretos y parches
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python3 cugu/check.py --tag "$GITHUB_REF_NAME"
+            git merge-base --is-ancestor HEAD origin/main || { echo "::error::El tag no está en main"; exit 1; }
+          else
+            python3 cugu/check.py
+          fi
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Tests de la lógica propia, en las dos variantes
+        run: |
+          CUGU_ROLE=technician cargo test --locked -p cugu_core
+          CUGU_ROLE=agent cargo test --locked -p cugu_core
+
+      - name: Sin configuración no se compila
+        run: |
+          for name in CUGU_RENDEZVOUS_SERVER CUGU_RELAY_SERVER CUGU_SERVER_PUBLIC_KEY CUGU_API_ORIGIN; do
+            if env -u "$name" CUGU_ROLE=technician cargo check --locked -p cugu_core 2>/dev/null; then
+              echo "::error::Ha compilado sin $name"; exit 1
+            fi
+          done
+          if env CUGU_ROLE=otro cargo check --locked -p cugu_core 2>/dev/null; then
+            echo "::error::Ha compilado con una variante desconocida"; exit 1
+          fi
+
+  bridge:
+    name: Puente Rust-Dart
+    needs: validate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Dependencias del sistema
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y clang cmake curl gcc git g++ libclang-dev libgtk-3-dev llvm-dev nasm ninja-build pkg-config wget
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.22.3"
+          cache: false
+
+      - name: Generar
+        env:
+          CUGU_ROLE: technician
+        run: |
+          cargo install cargo-expand --version 1.0.95 --locked
+          cargo install flutter_rust_bridge_codegen --version 1.80.1 --features uuid --locked
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
+          (cd flutter && flutter pub get --enforce-lockfile)
+          ~/.cargo/bin/flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./flutter/lib/generated_bridge.dart --c-output ./flutter/macos/Runner/bridge_generated.h
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bridge
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            ./src/bridge_generated.rs
+            ./src/bridge_generated.io.rs
+            ./flutter/lib/generated_bridge.dart
+            ./flutter/lib/generated_bridge.freezed.dart
+
+  windows:
+    name: Windows x64 (${{ matrix.role }})
+    needs: bridge
+    runs-on: windows-2022
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [technician, agent]
+    env:
+      CUGU_ROLE: ${{ matrix.role }}
+      BUILD_ARGS: --portable --flutter --skip-portable-pack --hwcodec --vram
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge
+          path: ./
+
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Motor de Flutter modificado por RustDesk
+        shell: pwsh
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          $flutter = Split-Path (Split-Path (Get-Command flutter).Source)
+          Move-Item -Force windows-x64-release/* "$flutter/bin/cache/artifacts/engine/windows-x64-release/"
+
+      - name: Parche de Flutter y paquetes
+        run: |
+          patch="$PWD/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          (cd "$(dirname "$(dirname "$(which flutter)")")" && git apply "$patch")
+          cd flutter && flutter pub get --enforce-lockfile
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Dependencias de vcpkg
+        env:
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+
+      - name: Compilar
+        run: |
+          python3 ./build.py $BUILD_ARGS
+          mv ./flutter/build/windows/x64/runner/Release ./dist
+          # El instalador y la carpeta de datos toman el nombre del ejecutable.
+          mv ./dist/rustdesk.exe ./dist/CuguDesk.exe
+
+      - name: Tests de Rust con las mismas opciones que el binario
+        run: |
+          features=$(python3 ./build.py $BUILD_ARGS --print-features)
+          if [ "$CUGU_ROLE" = agent ]; then
+            # Suite completa. Los tests de RustDesk abren sesiones sin permiso, que el técnico prohíbe.
+            cargo test --locked --release --lib --features "$features"
+          else
+            cargo test --locked --release --lib --features "$features" cugu
+          fi
+          cargo test --locked --release --lib --features "$features" cugu_embedded_settings_cannot_be_replaced -- --ignored
+
+      - name: Empaquetar y comprobar el contenido
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          python3 - <<'PY'
+          import os
+          dll = open("dist/librustdesk.dll", "rb").read()
+          for name in ("CUGU_RENDEZVOUS_SERVER", "CUGU_RELAY_SERVER", "CUGU_SERVER_PUBLIC_KEY"):
+              assert os.environ[name].encode() in dll, f"{name} no está en el binario"
+          if os.environ["CUGU_ROLE"] == "agent":
+              assert os.environ["CUGU_API_ORIGIN"].encode() not in dll, "el agente contiene la dirección de la API"
+          PY
+          runner_res=$(find flutter/build -name Runner.res | head -n 1)
+          if [ -n "$runner_res" ]; then cp "$runner_res" libs/portable/Runner.res; fi
+          sed -i '/dpiAware/d' res/manifest.xml
+          python3 -m pip install --only-binary=:all: --require-hashes -r cugu/requirements-portable.txt
+          (cd libs/portable && python3 ./generate.py -f ../../dist/ -o . -e ../../dist/CuguDesk.exe)
+          mkdir out
+          mv ./target/release/rustdesk-portable-packer.exe "./out/CuguDesk-$CUGU_ROLE-x64-unsigned.exe"
+          (cd out && sha256sum *.exe | tee "SHA256SUMS-$CUGU_ROLE")
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-${{ matrix.role }}
+          retention-days: 7
+          if-no-files-found: error
+          path: out/
+
+  # La firma irá aquí, entre compilar y publicar, en un trabajo y un entorno
+  # propios: será el único con acceso a la clave y no compilará nada.
+
+  publish:
+    name: Release en borrador
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: windows-*
+          path: out
+          merge-multiple: true
+
+      - name: Comprobar los hashes
+        run: |
+          cd out
+          cat SHA256SUMS-technician SHA256SUMS-agent > SHA256SUMS
+          rm SHA256SUMS-technician SHA256SUMS-agent
+          sha256sum --check --strict SHA256SUMS
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: out/SHA256SUMS
+
+      - name: Crear el borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --draft --prerelease --verify-tag \
+            --title "CuguDesk $GITHUB_REF_NAME (sin firmar, solo pruebas)" \
+            --notes "Basado en RustDesk (AGPL-3.0). Código fuente: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"

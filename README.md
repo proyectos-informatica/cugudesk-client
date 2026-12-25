@@ -1,3 +1,6 @@
+> [!Important]
+> Este repositorio es **CuguDesk**, una versión modificada de RustDesk 1.5.5. Los cambios están en [CUGUDESK.md](CUGUDESK.md). Lo que sigue es el README original.
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
