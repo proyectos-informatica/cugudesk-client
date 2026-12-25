@@ -1868,6 +1868,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cugu_core"
+version = "0.1.0"
+dependencies = [
+ "serde 1.0.228",
+ "serde_derive",
+ "serde_json 1.0.118",
+]
+
+[[package]]
 name = "cursor-icon"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7083,6 +7092,7 @@ dependencies = [
  "cpal",
  "crossbeam-queue",
  "ctrlc",
+ "cugu_core",
  "dasp",
  "dbus",
  "dbus-crossroads",

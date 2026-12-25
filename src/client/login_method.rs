@@ -5,17 +5,29 @@ pub(super) enum LoginMethod {
     #[default]
     Automatic,
     RequestApproval,
+    /// Lomira (P5): contraseña del canje. Se usa, pero nunca se guarda.
+    OneTime,
 }
 
 impl LoginConfigHandler {
     pub(crate) fn set_login_method(&mut self, method: &str) -> bool {
         self.login_method = match method {
             "request-approval" => LoginMethod::RequestApproval,
+            "one-time" => LoginMethod::OneTime,
             _ => return false,
         };
         true
     }
 
+    pub(crate) fn requests_approval(&self) -> bool {
+        self.login_method == LoginMethod::RequestApproval
+    }
+
+    pub(crate) fn is_one_time(&self) -> bool {
+        self.login_method == LoginMethod::OneTime
+    }
+
+    /// Ni lee ni escribe contraseñas guardadas.
     pub(crate) fn skips_saved_password(&self) -> bool {
         self.login_method != LoginMethod::Automatic
     }
@@ -24,6 +36,7 @@ impl LoginConfigHandler {
         match self.login_method {
             LoginMethod::Automatic => "",
             LoginMethod::RequestApproval => "request-approval",
+            LoginMethod::OneTime => "one-time",
         }
     }
 }
@@ -224,6 +237,51 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[tokio::test]
+    async fn cugu_one_time_password_is_sent_but_never_saved() {
+        let session = Session::<FlutterHandler>::default();
+        let id = format!("one-time-password-test-{}", uuid::Uuid::new_v4());
+        {
+            let mut lc = session.lc.write().unwrap();
+            lc.id = id.clone();
+            lc.remember = true;
+            // Una contraseña guardada no sustituye a la del canje.
+            lc.config.password = vec![1; 32];
+            assert!(lc.set_login_method("one-time"));
+        }
+        let (mut stream, mut peer) = connection().await;
+        assert!(
+            client::handle_hash(
+                session.lc.clone(),
+                "ejemplo",
+                Hash {
+                    salt: "salt".into(),
+                    challenge: "challenge".into(),
+                    ..Default::default()
+                },
+                &session,
+                &mut Default::default(),
+                &mut stream,
+            )
+            .await
+        );
+        use sha2::{Digest, Sha256};
+        let salted = Sha256::digest(b"ejemplosalt");
+        let mut expected = Sha256::new();
+        expected.update(salted);
+        expected.update(b"challenge");
+        assert_eq!(received_password(&mut peer).await, expected.finalize().to_vec());
+
+        let mut lc = session.lc.write().unwrap();
+        assert!(!lc.password.is_empty());
+        // Tampoco sale hacia Dart para abrir otra ventana.
+        assert_eq!(lc.get_conn_token(), None);
+        lc.handle_peer_info(&PeerInfo::default());
+        let saved = PeerConfig::load(&id).password;
+        PeerConfig::remove(&id);
+        assert!(saved.is_empty());
     }
 
     #[tokio::test]

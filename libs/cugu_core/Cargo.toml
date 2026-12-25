@@ -1,0 +1,13 @@
+[package]
+name = "cugu_core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Lógica propia de Lomira sin dependencias de RustDesk, para poder probarla
+# en segundos. La configuración llega solo por variables de entorno al compilar.
+
+[dependencies]
+serde = "1.0"
+serde_derive = "1.0"
+serde_json = "1.0"

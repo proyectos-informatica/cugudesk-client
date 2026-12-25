@@ -161,7 +161,6 @@ class WebHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     stateGlobal.isInMainPage = true;
-    handleUnilink(context);
     return Scaffold(
       // backgroundColor: MyTheme.grayBg,
       appBar: AppBar(
@@ -173,88 +172,4 @@ class WebHomePage extends StatelessWidget {
     );
   }
 
-  handleUnilink(BuildContext context) {
-    if (webInitialLink.isEmpty) {
-      return;
-    }
-    final link = webInitialLink;
-    webInitialLink = '';
-    final splitter = ["/#/", "/#", "#/", "#"];
-    var fakelink = '';
-    for (var s in splitter) {
-      if (link.contains(s)) {
-        var list = link.split(s);
-        if (list.length < 2 || list[1].isEmpty) {
-          return;
-        }
-        list.removeAt(0);
-        fakelink = "rustdesk://${list.join(s)}";
-        break;
-      }
-    }
-    if (fakelink.isEmpty) {
-      return;
-    }
-    final uri = Uri.tryParse(fakelink);
-    if (uri == null) {
-      return;
-    }
-    final args = urlLinkToCmdArgs(uri);
-    if (args == null || args.isEmpty) {
-      return;
-    }
-    bool isFileTransfer = false;
-    bool isViewCamera = false;
-    bool isTerminal = false;
-    String? id;
-    String? password;
-    var loginMethod = '';
-    for (int i = 0; i < args.length; i++) {
-      switch (args[i]) {
-        case '--connect':
-        case '--play':
-          id = args[i + 1];
-          i++;
-          break;
-        case '--file-transfer':
-          isFileTransfer = true;
-          id = args[i + 1];
-          i++;
-          break;
-        case '--view-camera':
-          isViewCamera = true;
-          id = args[i + 1];
-          i++;
-          break;
-        case '--terminal':
-          isTerminal = true;
-          id = args[i + 1];
-          i++;
-          break;
-        case '--terminal-admin':
-          setEnvTerminalAdmin();
-          isTerminal = true;
-          id = args[i + 1];
-          i++;
-          break;
-        case '--password':
-          password = args[i + 1];
-          i++;
-          break;
-        case '--request-approval':
-          loginMethod = 'request-approval';
-          break;
-        default:
-          break;
-      }
-    }
-    if (id != null) {
-      connect(context, id, 
-        isFileTransfer: isFileTransfer, 
-        isViewCamera: isViewCamera, 
-        isTerminal: isTerminal,
-        loginMethod: loginMethod,
-        password: password);
-    }
-  }
 }

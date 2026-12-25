@@ -1816,6 +1816,10 @@ impl<T: InvokeUiSession> Interface for Session<T> {
     fn handle_peer_info(&self, mut pi: PeerInfo) {
         log::debug!("handle_peer_info :{:?}", pi);
         self.lc.write().unwrap().peer_info = Some(pi.clone());
+        let report = self.lc.read().unwrap().cugu_report.clone();
+        if let Some(report) = report {
+            report.started();
+        }
         if pi.current_display as usize >= pi.displays.len() {
             pi.current_display = 0;
         }

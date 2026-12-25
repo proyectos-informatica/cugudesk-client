@@ -315,7 +315,16 @@ pub fn session_close(session_id: SessionID) {
         crate::keyboard::release_remote_keys("map");
         session.close_event_stream(session_id);
         session.close();
+        let report = session.lc.read().unwrap().cugu_report.clone();
+        if let Some(report) = report {
+            report.ended();
+        }
     }
+}
+
+/// Lomira (P4): canjea el enlace del backend. La respuesta no lleva secretos.
+pub fn cugu_redeem_launch(link: String) -> String {
+    crate::cugu_launch::redeem(&link)
 }
 
 pub fn session_refresh(session_id: SessionID, display: usize) {

@@ -1343,6 +1343,13 @@ pub fn session_add(
         bail!("same session id is found");
     }
 
+    let grant =
+        crate::cugu_launch::authorize(cugu_core::config::role(), login_method, id, conn_type)?;
+    let (password, is_shared_password, conn_token, login_method) = match &grant {
+        Some(grant) => (grant.password(), false, None, grant.login_method()),
+        None => (password, is_shared_password, conn_token, login_method),
+    };
+
     LocalConfig::set_remote_id(&id);
 
     let mut preset_password = password.clone();
@@ -1379,6 +1386,7 @@ pub fn session_add(
         conn_token,
         login_method,
     );
+    session.lc.write().unwrap().cugu_report = grant.map(|grant| grant.report);
 
     let session = Arc::new(session.clone());
     sessions::insert_session(session_id.to_owned(), conn_type, session.clone());

@@ -1,6 +1,5 @@
 use super::{validate_install_app_name, CursorData, ResultType};
 use crate::{
-    common::PORTABLE_APPNAME_RUNTIME_ENV_KEY,
     custom_server::*,
     ipc,
     privacy_mode::win_topmost_window::{self, WIN_TOPMOST_INJECTED_PROCESS_EXE},
@@ -2210,13 +2209,16 @@ pub fn prepare_custom_client_update() -> ResultType<bool> {
     Ok(true)
 }
 
+/// Lomira (P2): RustDesk saca de aquí el servidor y la clave, por delante de
+/// cualquier ajuste, leyendo el nombre del ejecutable. Se devuelven los del
+/// binario: renombrarlo a `host=…,key=….exe` no cambia nada.
 pub fn get_license_from_exe_name() -> ResultType<CustomServer> {
-    let mut exe = std::env::current_exe()?.to_str().unwrap_or("").to_owned();
-    // if defined portable appname entry, replace original executable name with it.
-    if let Ok(portable_exe) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {
-        exe = portable_exe;
-    }
-    get_custom_server_from_string(&exe)
+    Ok(CustomServer {
+        key: cugu_core::config::SERVER_PUBLIC_KEY.to_owned(),
+        host: cugu_core::config::RENDEZVOUS_SERVER.to_owned(),
+        api: "".to_owned(),
+        relay: cugu_core::config::RELAY_SERVER.to_owned(),
+    })
 }
 
 // We can't directly use `RegKey::set_value` to update the registry value, because it will fail with `ERROR_ACCESS_DENIED`
@@ -5013,6 +5015,19 @@ pub(super) fn get_pids_with_first_arg_by_wmic<S1: AsRef<str>, S2: AsRef<str>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cugu_renaming_the_exe_does_not_change_the_server() {
+        let key = crate::common::PORTABLE_APPNAME_RUNTIME_ENV_KEY;
+        std::env::set_var(key, "Lomira-host=evil.example,key=evil,relay=evil.example.exe");
+        let server = get_license_from_exe_name();
+        std::env::remove_var(key);
+        let server = server.unwrap();
+        assert_eq!(server.host, cugu_core::config::RENDEZVOUS_SERVER);
+        assert_eq!(server.key, cugu_core::config::SERVER_PUBLIC_KEY);
+        assert_eq!(server.relay, cugu_core::config::RELAY_SERVER);
+        assert_eq!(server.api, "");
+    }
 
     #[test]
     fn vbs_files_use_utf16le_with_bom_and_crlf() {

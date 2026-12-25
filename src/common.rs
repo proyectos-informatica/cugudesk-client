@@ -1275,49 +1275,11 @@ pub fn get_custom_rendezvous_server(custom: String) -> String {
     "".to_owned()
 }
 
+/// Lomira (P1): no hay servidor de API de RustDesk. Sin este valor no se
+/// envían latidos, inventario ni auditoría por HTTP a un puerto derivado de hbbs.
 #[inline]
-pub fn get_api_server(api: String, custom: String) -> String {
-    if Config::no_register_device() {
-        return "".to_owned();
-    }
-    let mut res = get_api_server_(api, custom);
-    if res.ends_with('/') {
-        res.pop();
-    }
-    if res.starts_with("https")
-        && res.ends_with(":21114")
-        && get_builtin_option(keys::OPTION_ALLOW_HTTPS_21114) != "Y"
-    {
-        return res.replace(":21114", "");
-    }
-    res
-}
-
-fn get_api_server_(api: String, custom: String) -> String {
-    #[cfg(windows)]
-    if let Ok(lic) = crate::platform::windows::get_license_from_exe_name() {
-        if !lic.api.is_empty() {
-            return lic.api.clone();
-        }
-    }
-    if !api.is_empty() {
-        return api.to_owned();
-    }
-    let s0 = get_custom_rendezvous_server(custom);
-    if !s0.is_empty() {
-        let s = crate::increase_port(&s0, -2);
-        if s == s0 {
-            let s = if hbb_common::is_ipv6_str(&s) && !s.starts_with('[') {
-                format!("[{s}]")
-            } else {
-                s
-            };
-            return format!("http://{}:{}", s, config::RENDEZVOUS_PORT - 2);
-        } else {
-            return format!("http://{}", s);
-        }
-    }
-    "https://admin.rustdesk.com".to_owned()
+pub fn get_api_server(_api: String, _custom: String) -> String {
+    "".to_owned()
 }
 
 #[inline]
@@ -2515,26 +2477,10 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// Lomira (P1): la configuración va dentro del binario. No se lee ningún
+/// archivo, así que un `custom.txt` junto al ejecutable no tiene efecto.
 pub fn load_custom_client() {
-    #[cfg(debug_assertions)]
-    if let Ok(data) = std::fs::read_to_string("./custom.txt") {
-        read_custom_client(data.trim());
-        return;
-    }
-    let Some(path) = std::env::current_exe().map_or(None, |x| x.parent().map(|x| x.to_path_buf()))
-    else {
-        return;
-    };
-    #[cfg(target_os = "macos")]
-    let path = path.join("../Resources");
-    let path = path.join("custom.txt");
-    if path.is_file() {
-        let Ok(data) = std::fs::read_to_string(&path) else {
-            log::error!("Failed to read custom client config");
-            return;
-        };
-        read_custom_client(&data.trim());
-    }
+    apply_custom_client(cugu_core::config::custom_client(cugu_core::config::role()));
 }
 
 fn read_custom_client_advanced_settings(
@@ -2613,27 +2559,12 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
-pub fn read_custom_client(config: &str) {
-    let Ok(data) = decode64(config) else {
-        log::error!("Failed to decode custom client config");
-        return;
-    };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
-    let Some(pk) = get_rs_pk(KEY) else {
-        log::error!("Failed to parse public key of custom client");
-        return;
-    };
-    let Ok(data) = sign::verify(&data, &pk) else {
-        log::error!("Failed to dec custom client config");
-        return;
-    };
-    let Ok(mut data) =
-        serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(&data)
-    else {
-        log::error!("Failed to parse custom client config");
-        return;
-    };
+/// Lomira (P1): se ignora la configuración externa, aunque venga firmada por RustDesk.
+pub fn read_custom_client(_config: &str) {
+    load_custom_client();
+}
 
+fn apply_custom_client(mut data: HashMap<String, serde_json::Value>) {
     if let Some(app_name) = data.remove("app-name") {
         if let Some(app_name) = app_name.as_str() {
             *config::APP_NAME.write().unwrap() = app_name.to_owned();
@@ -3284,11 +3215,30 @@ mod tests {
     }
 
     #[test]
-    fn test_api_server_from_bare_ipv6_rendezvous_server() {
-        assert_eq!(
-            get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
-            "http://[2001:db8::1]:21114"
-        );
+    fn cugu_no_rustdesk_api_server() {
+        for (api, custom) in [("", ""), ("https://evil.example", ""), ("", "hbbs.example.com")] {
+            assert_eq!(get_api_server(api.to_owned(), custom.to_owned()), "");
+        }
+    }
+
+    #[test]
+    #[ignore = "cambia el estado global: CI lo ejecuta en su propio proceso"]
+    fn cugu_embedded_settings_cannot_be_replaced() {
+        read_custom_client("cualquier configuración externa");
+        assert_eq!(get_app_name(), cugu_core::config::APP_NAME);
+        assert_eq!(get_uri_prefix(), "lomira://");
+        for (key, value) in [
+            ("custom-rendezvous-server", cugu_core::config::RENDEZVOUS_SERVER),
+            ("relay-server", cugu_core::config::RELAY_SERVER),
+            ("key", cugu_core::config::SERVER_PUBLIC_KEY),
+        ] {
+            let mut options = Config::get_options();
+            options.insert(key.to_owned(), "evil.example".to_owned());
+            Config::set_options(options);
+            Config::set_option(key.to_owned(), "evil.example".to_owned());
+            assert_eq!(Config::get_option(key), value);
+            assert_eq!(Config::get_options()[key], value);
+        }
     }
 
     #[test]
