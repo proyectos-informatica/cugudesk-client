@@ -93,6 +93,10 @@ class CursorShape {
 }
 
 class RustdeskImpl {
+  Future<String> cuguRedeemLaunch({required String link, dynamic hint}) {
+    return Future.value('{"error":"not_supported"}');
+  }
+
   // The core answers through the callback, before callMethod returns.
   Future<CursorShape?> sessionGetCursorShape(
       {required UuidValue sessionId, required String id, dynamic hint}) {

@@ -2196,7 +2196,6 @@ Future<bool> initUniLinks() async {
   // check cold boot
   try {
     final initialLink = await getInitialLink();
-    print("initialLink: $initialLink");
     if (initialLink == null || initialLink.isEmpty) {
       return false;
     }
@@ -2223,7 +2222,6 @@ StreamSubscription? listenUniLinks({handleByFlutter = true}) {
   }
 
   final sub = uriLinkStream.listen((Uri? uri) {
-    debugPrint("A uri was received: $uri. handleByFlutter $handleByFlutter");
     if (uri != null) {
       if (handleByFlutter) {
         handleUriLink(uri: uri);
@@ -2239,311 +2237,76 @@ StreamSubscription? listenUniLinks({handleByFlutter = true}) {
   return sub;
 }
 
-enum UriLinkType {
-  remoteDesktop,
-  fileTransfer,
-  viewCamera,
-  portForward,
-  rdp,
-  terminal,
-}
-
 setEnvTerminalAdmin() {
   bind.mainSetEnv(key: 'IS_TERMINAL_ADMIN', value: 'Y');
 }
 
-// uri link handler
+/// CuguDesk (P3): solo se atiende `cugudesk://launch/<token>`. El token no se
+/// escribe en ningún registro, y Rust valida el enlace y lo canjea.
 bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
-  List<String>? args;
-  if (cmdArgs != null && cmdArgs.isNotEmpty) {
-    args = cmdArgs;
-    // rustdesk <uri link>
-    if (args[0].startsWith(bind.mainUriPrefixSync())) {
-      final uri = Uri.tryParse(args[0]);
-      if (uri != null) {
-        args = urlLinkToCmdArgs(uri);
-      }
-    }
-  } else if (uri != null) {
-    args = urlLinkToCmdArgs(uri);
-  } else if (uriString != null) {
-    final uri = Uri.tryParse(uriString);
-    if (uri != null) {
-      args = urlLinkToCmdArgs(uri);
-    }
-  }
-  if (args == null) {
+  final link = uriString ??
+      uri?.toString() ??
+      (cmdArgs != null && cmdArgs.isNotEmpty ? cmdArgs.first : null);
+  final prefix = bind.mainUriPrefixSync();
+  if (link == null || !link.startsWith(prefix)) {
     return false;
   }
-
-  if (args.isEmpty) {
+  if (link.substring(prefix.length).split('').every((c) => c == '/')) {
     windowOnTop(null);
     return true;
   }
-
-  UriLinkType? type;
-  String? id;
-  String? password;
-  String? switchUuid;
-  bool? forceRelay;
-  var loginMethod = '';
-  for (int i = 0; i < args.length; i++) {
-    switch (args[i]) {
-      case '--connect':
-      case '--play':
-        type = UriLinkType.remoteDesktop;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--file-transfer':
-        type = UriLinkType.fileTransfer;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--view-camera':
-        type = UriLinkType.viewCamera;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--port-forward':
-        type = UriLinkType.portForward;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--rdp':
-        type = UriLinkType.rdp;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--terminal':
-        type = UriLinkType.terminal;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--terminal-admin':
-        setEnvTerminalAdmin();
-        type = UriLinkType.terminal;
-        id = args[i + 1];
-        i++;
-        break;
-      case '--password':
-        password = args[i + 1];
-        i++;
-        break;
-      case '--request-approval':
-        loginMethod = 'request-approval';
-        break;
-      case '--switch_uuid':
-        switchUuid = args[i + 1];
-        i++;
-        break;
-      case '--relay':
-        forceRelay = true;
-        break;
-      default:
-        break;
-    }
-  }
-  if (loginMethod == 'request-approval') {
-    password = null;
-  }
-  if (type != null && id != null) {
-    switch (type) {
-      case UriLinkType.remoteDesktop:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newRemoteDesktop(id!,
-              loginMethod: loginMethod,
-              password: password,
-              switchUuid: switchUuid,
-              forceRelay: forceRelay);
-        });
-        break;
-      case UriLinkType.fileTransfer:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newFileTransfer(id!,
-              loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
-        });
-        break;
-      case UriLinkType.viewCamera:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newViewCamera(id!,
-              loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
-        });
-        break;
-      case UriLinkType.portForward:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newPortForward(id!, false,
-              loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
-        });
-        break;
-      case UriLinkType.rdp:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newPortForward(id!, true,
-              loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
-        });
-        break;
-      case UriLinkType.terminal:
-        Future.delayed(Duration.zero, () {
-          rustDeskWinManager.newTerminal(id!,
-              loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
-        });
-        break;
-    }
-
-    return true;
-  }
-
-  return false;
+  Future.delayed(Duration.zero, () => _openLaunchLink(link));
+  return true;
 }
 
-List<String>? urlLinkToCmdArgs(Uri uri) {
-  String? command;
-  String? id;
-  final options = [
-    "connect",
-    "play",
-    "file-transfer",
-    "view-camera",
-    "port-forward",
-    "rdp",
-    "terminal",
-    "terminal-admin",
-  ];
-  if (uri.authority.isEmpty &&
-      uri.path.split('').every((char) => char == '/')) {
-    return [];
-  } else if (uri.authority == "connection" && uri.path.startsWith("/new/")) {
-    // For compatibility
-    command = '--connect';
-    id = uri.path.substring("/new/".length);
-  } else if (uri.authority == "config") {
-    if (isAndroid || isIOS) {
-      final allowDeepLinkServerSettings =
-          bind.mainGetBuildinOption(key: kOptionAllowDeepLinkServerSettings) ==
-              'Y';
-      if (!allowDeepLinkServerSettings) {
-        debugPrint(
-            "Ignore rustdesk://config because $kOptionAllowDeepLinkServerSettings is not enabled.");
-        // Keep the user-facing error generic; detailed rejection reason is in debug logs.
-        // Delay toast to avoid missing overlay during cold-start deeplink handling.
-        Timer(Duration(seconds: 1), () {
-          showToast(translate('Failed'));
-        });
-        return null;
-      }
-      final config = uri.path.substring("/".length);
-      // add a timer to make showToast work
-      Timer(Duration(seconds: 1), () {
-        importConfig(null, null, config);
-      });
-    }
-    return null;
-  } else if (uri.authority == "password") {
-    if (isAndroid || isIOS) {
-      final allowDeepLinkPassword =
-          bind.mainGetBuildinOption(key: kOptionAllowDeepLinkPassword) == 'Y';
-      if (!allowDeepLinkPassword) {
-        debugPrint(
-            "Ignore rustdesk://password because $kOptionAllowDeepLinkPassword is not enabled.");
-        // Keep the user-facing error generic; detailed rejection reason is in debug logs.
-        // Delay toast to avoid missing overlay during cold-start deeplink handling.
-        Timer(Duration(seconds: 1), () {
-          showToast(translate('Failed'));
-        });
-        return null;
-      }
-      final password = uri.path.substring("/".length);
-      if (password.isNotEmpty) {
-        Timer(Duration(seconds: 1), () async {
-          final ok =
-              await bind.mainSetPermanentPasswordWithResult(password: password);
-          showToast(translate(ok ? 'Successful' : 'Failed'));
-        });
+Future<void> _openLaunchLink(String link) async {
+  String? error;
+  try {
+    final launch = jsonDecode(await bind.cuguRedeemLaunch(link: link));
+    error = launch['error'];
+    if (error == null) {
+      final String id = launch['id'];
+      final String loginMethod = launch['login_method'];
+      switch (launch['kind']) {
+        case 'remote_desktop':
+          await rustDeskWinManager.newRemoteDesktop(id,
+              loginMethod: loginMethod);
+          break;
+        case 'file_transfer':
+          await rustDeskWinManager.newFileTransfer(id,
+              loginMethod: loginMethod);
+          break;
+        case 'terminal':
+          await rustDeskWinManager.newTerminal(id, loginMethod: loginMethod);
+          break;
+        default:
+          error = 'bad_response';
       }
     }
-  } else if (options.contains(uri.authority)) {
-    command = '--${uri.authority}';
-    if (uri.path.length > 1) {
-      id = uri.path.substring(1);
-    }
-  } else if (uri.authority.length > 2 &&
-      (uri.path.length <= 1 ||
-          (uri.path == '/r' || uri.path.startsWith('/r@')))) {
-    // rustdesk://<connect-id>
-    // rustdesk://<connect-id>/r
-    // rustdesk://<connect-id>/r@<server>
-    command = '--connect';
-    id = uri.authority;
-    if (uri.path.length > 1) {
-      id = id + uri.path;
-    }
+  } catch (_) {
+    // Sin detalles: el error podría contener el enlace.
+    error = 'unexpected';
   }
+  if (error == null) return;
+  // Al arrancar desde un enlace, la ventana principal se oculta justo después.
+  await Future.delayed(const Duration(milliseconds: 500));
+  windowOnTop(null);
+  showToast(_launchErrorText(error), timeout: const Duration(seconds: 8));
+}
 
-  var queryParameters =
-      uri.queryParameters.map((k, v) => MapEntry(k.toLowerCase(), v));
-  final requestApproval = queryParameters['request-approval'] == 'true';
-  if (requestApproval) {
-    queryParameters.remove('password');
+String _launchErrorText(String error) {
+  switch (error) {
+    case 'not_supported':
+      return 'Esta versión de CuguDesk no inicia conexiones.';
+    case 'invalid_link':
+      return 'El enlace no es válido.';
+    case 'network':
+      return 'No se ha podido contactar con el servidor de soporte.';
+    case 'rejected':
+      return 'El enlace ha caducado o ya se ha usado. Pide la conexión otra vez.';
+    default:
+      return 'No se ha podido iniciar la conexión.';
   }
-
-  var key = queryParameters["key"];
-  if (id != null) {
-    if (key != null) {
-      id = "$id?key=$key";
-    }
-  }
-
-  if (isMobile && id != null) {
-    final forceRelay = queryParameters["relay"] != null;
-    final password = queryParameters["password"];
-    final loginMethod = requestApproval ? 'request-approval' : '';
-
-    // Determine connection type based on command
-    if (command == '--file-transfer') {
-      connect(Get.context!, id,
-          loginMethod: loginMethod,
-          isFileTransfer: true, forceRelay: forceRelay, password: password);
-    } else if (command == '--view-camera') {
-      connect(Get.context!, id,
-          loginMethod: loginMethod,
-          isViewCamera: true, forceRelay: forceRelay, password: password);
-    } else if (command == '--terminal') {
-      connect(Get.context!, id,
-          loginMethod: loginMethod,
-          isTerminal: true, forceRelay: forceRelay, password: password);
-    } else if (command == '--terminal-admin') {
-      setEnvTerminalAdmin();
-      connect(Get.context!, id,
-          loginMethod: loginMethod,
-          isTerminal: true, forceRelay: forceRelay, password: password);
-    } else {
-      // Default to remote desktop for '--connect', '--play', or direct connection
-      connect(Get.context!, id,
-          loginMethod: loginMethod, forceRelay: forceRelay, password: password);
-    }
-    return null;
-  }
-
-  List<String> args = List.empty(growable: true);
-  if (command != null && id != null) {
-    args.add(command);
-    args.add(id);
-    var param = queryParameters;
-    String? password = param["password"];
-    if (password != null) args.addAll(['--password', password]);
-    if (requestApproval) args.add('--request-approval');
-    String? switch_uuid = param["switch_uuid"];
-    if (switch_uuid != null) args.addAll(['--switch_uuid', switch_uuid]);
-    if (param["relay"] != null) args.add("--relay");
-    return args;
-  }
-
-  return null;
 }
 
 connectMainDesktop(String id,
@@ -2611,6 +2374,12 @@ connect(BuildContext context, String id,
     bool? isSharedPassword,
     String loginMethod = ''}) async {
   if (id == '') return;
+  // CuguDesk (P3): cada conexión necesita un permiso del backend, que la
+  // registra. Rust lo exige igualmente; esto solo da un mensaje claro.
+  if (!loginMethod.startsWith('cugu:')) {
+    showToast('Inicia la conexión desde la consola de soporte.');
+    return;
+  }
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {

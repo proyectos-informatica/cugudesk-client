@@ -2838,6 +2838,8 @@ pub struct LoginConfigHandler {
     password: Vec<u8>, // remember password for reconnect
     pub remember: bool,
     login_method: login_method::LoginMethod,
+    /// CuguDesk (P6): avisos de inicio y fin de esta sesión.
+    pub(crate) cugu_report: Option<Arc<crate::cugu_launch::Report>>,
     config: PeerConfig,
     pub port_forward: (String, i32),
     /// This login's `multiplex`, filled with `port_forward` under the turn
@@ -3873,7 +3875,7 @@ impl LoginConfigHandler {
             avatar,
             ..Default::default()
         };
-        if self.skips_saved_password() {
+        if self.requests_approval() {
             lr.password.clear();
         }
         match self.conn_type {
@@ -3952,7 +3954,7 @@ impl LoginConfigHandler {
     }
 
     pub fn get_conn_token(&self) -> Option<String> {
-        if self.password.is_empty() {
+        if self.password.is_empty() || self.is_one_time() {
             return None;
         }
         serde_json::to_string(&ConnToken {
@@ -4749,7 +4751,7 @@ pub async fn handle_hash(
 
     lc.write().unwrap().password = password.clone();
 
-    let request_approval = lc.read().unwrap().skips_saved_password();
+    let request_approval = lc.read().unwrap().requests_approval();
 
     let is_terminal_admin = lc.read().unwrap().is_terminal_admin;
     let is_terminal = lc.read().unwrap().conn_type.eq(&ConnType::TERMINAL);
