@@ -1,15 +1,17 @@
-# CuguDesk
+# Lomira
 
 Versión modificada de [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.5, con la misma licencia
 ([AGPL-3.0](LICENCE)). No es un producto de RustDesk ni cuenta con su respaldo.
 
 De momento solo se compila para Windows x64 y sin firma: es para pruebas, no para distribuir.
 
+Más información: [identidad visual](cugu/BRAND.md) y [hoja de ruta](cugu/ROADMAP.md) (móvil, varios monitores y servidores).
+
 ## Variantes
 
 | Variante | Uso | Conexiones |
 |---|---|---|
-| `technician` | Técnicos | Solo salientes, y solo desde un enlace `cugudesk://launch/<token>` |
+| `technician` | Técnicos | Solo salientes, y solo desde un enlace `lomira://launch/<token>` |
 | `agent` | Equipos | Solo entrantes; no conoce la dirección de la API |
 
 ## Configuración

@@ -86,6 +86,27 @@ def check_patches():
     for call in [".https_only(true)", "Policy::none()", ".use_rustls_tls()"]:
         require(call in launch, f"P4: falta {call}")
     require("danger_accept" not in launch, "P4: se aceptan certificados no válidos")
+    require('scheme="lomira"' in read("flutter/android/app/src/main/AndroidManifest.xml"), "P3: Android no abre lomira://")
+    check_monitors()
+
+
+def function(source, name):
+    """Cuerpo de una función de Rust sin sangría."""
+    match = re.search(rf"^pub fn {name}\(.*?^}}", source, re.M | re.S)
+    require(match, f"no se encuentra {name}")
+    return match.group(0) if match else ""
+
+
+def check_monitors():
+    """Abrir otro monitor se suma a la sesión autorizada: ni pide otro permiso ni la da por terminada."""
+    flutter = read("src/flutter.rs")
+    require("cugu_launch::authorize" in function(flutter, "session_add"), "P4: session_add no pide permiso")
+    require("cugu_launch" not in function(flutter, "session_add_existed"), "abrir otro monitor pediría otro permiso")
+    close = function(read("src/flutter_ffi.rs"), "session_close")
+    guard, report = close.find("remove_session_by_session_id"), close.find("report.ended()")
+    require(0 < guard < report, "P6: el fin se enviaría sin comprobar si queda otra ventana")
+    toolbar = read("flutter/lib/desktop/widgets/remote_toolbar.dart") + read("flutter/lib/mobile/pages/remote_page.dart")
+    require("openMonitorInNewTabOrWindow(" in toolbar and "openMonitorInTheSameTab(" in toolbar, "falta el selector de monitores")
 
 
 parser = argparse.ArgumentParser()

@@ -196,7 +196,7 @@ jobs:
           python3 ./build.py $BUILD_ARGS
           mv ./flutter/build/windows/x64/runner/Release ./dist
           # El instalador y la carpeta de datos toman el nombre del ejecutable.
-          mv ./dist/rustdesk.exe ./dist/CuguDesk.exe
+          mv ./dist/rustdesk.exe ./dist/Lomira.exe
 
       - name: Tests de Rust con las mismas opciones que el binario
         run: |
@@ -225,9 +225,9 @@ jobs:
           if [ -n "$runner_res" ]; then cp "$runner_res" libs/portable/Runner.res; fi
           sed -i '/dpiAware/d' res/manifest.xml
           python3 -m pip install --only-binary=:all: --require-hashes -r cugu/requirements-portable.txt
-          (cd libs/portable && python3 ./generate.py -f ../../dist/ -o . -e ../../dist/CuguDesk.exe)
+          (cd libs/portable && python3 ./generate.py -f ../../dist/ -o . -e ../../dist/Lomira.exe)
           mkdir out
-          mv ./target/release/rustdesk-portable-packer.exe "./out/CuguDesk-$CUGU_ROLE-x64-unsigned.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./out/Lomira-$CUGU_ROLE-x64-unsigned.exe"
           (cd out && sha256sum *.exe | tee "SHA256SUMS-$CUGU_ROLE")
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -236,6 +236,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           path: out/
+
+  # Cada plataforma nueva será un trabajo como «windows», que parte de «bridge» y no
+  # usa secretos. El siguiente es Android, solo con CUGU_ROLE technician (cugu/ROADMAP.md).
 
   # La firma irá aquí, entre compilar y publicar, en un trabajo y un entorno
   # propios: será el único con acceso a la clave y no compilará nada.
@@ -275,5 +278,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$GITHUB_REF_NAME" out/* --draft --prerelease --verify-tag \
-            --title "CuguDesk $GITHUB_REF_NAME (sin firmar, solo pruebas)" \
+            --title "Lomira $GITHUB_REF_NAME (sin firmar, solo pruebas)" \
             --notes "Basado en RustDesk (AGPL-3.0). Código fuente: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
