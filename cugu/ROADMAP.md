@@ -18,7 +18,10 @@
   `install-llvm-action` v2.0.9 es la última y sigue en Node.js 20, así que habrá que esperar o descargar LLVM
   directamente con su hash. Se cierra cuando la compilación pasa en verde sin el
   aviso y `check.py` sigue exigiendo el SHA.
-- [ ] **Política de privacidad propia**, antes de distribuir el programa.
+- [ ] **Política de privacidad propia. Bloquea la distribución a clientes.** Hay que publicarla en una dirección
+  `https` estable y enlazarla en la app: en «Acerca de» y en el instalador de escritorio, y en los ajustes del
+  móvil, que todavía enlazan a la de RustDesk. Google Play y App Store también la exigen. Se cierra cuando los
+  enlaces funcionan y no queda ninguno a `rustdesk.com/privacy.html`.
 
 ## Móvil para técnicos
 
