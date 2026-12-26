@@ -22,6 +22,28 @@ tonos derivados, que no forman parte de la marca:
 | Cian medio | `#0891B2` | Botones de la barra con iconos blancos (3,7:1) |
 | Superficie oscura | `#1E293B` | Tarjetas y campos del tema oscuro |
 
+Neutros de la interfaz (P7b), de la misma familia azulada:
+
+| Uso | Tema claro | Tema oscuro |
+|---|---|---|
+| Fondo | `#F8FAFC` | `#0F172A` |
+| Tarjeta | `#FFFFFF` | `#1E293B` |
+| Borde | `#E2E8F0` | `#334155` |
+| Texto secundario | `#64748B` | `#94A3B8` |
+
+## Pantallas principales
+
+Están en `flutter/lib/common/widgets/lomira_home.dart`. Bordes de 1 px, esquinas redondeadas y sin sombras ni
+degradados; un solo botón cian por pantalla.
+
+- **Técnico:** barra lateral azul marino en los dos temas y una tarjeta central. No hay campo de ID ni libreta,
+  porque las sesiones solo se abren desde la consola. En Windows dice «Listo» solo si está instalado: sin
+  instalar, Windows no abre los enlaces `lomira://`.
+- **Agente:** el ID en JetBrains Mono, con botón para copiarlo, y el estado de la conexión.
+- **Las dos** enlazan siempre a RustDesk y al código fuente.
+
+El CI dibuja estas pantallas en cada pull request y las publica como `pantallas`.
+
 ## Tipografías
 
 - **Inter:** títulos y cuerpo.

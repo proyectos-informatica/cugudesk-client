@@ -41,6 +41,7 @@ tenga puede leerlas. Por la misma razón aparecen en los registros de la compila
 | P5 | La contraseña del canje solo está en memoria, no se guarda y no llega a Dart | `src/client.rs`, `src/client/login_method.rs` |
 | P6 | Aviso de inicio y fin al backend | `src/ui_session_interface.rs`, `src/flutter_ffi.rs` |
 | P7 | Iconos, colores, tipografías y textos de Lomira | `cugu/brand`, `flutter/lib/common.dart`, `res` |
+| P7b | Pantallas principales propias en escritorio | `flutter/lib/common/widgets/lomira_home.dart`, `flutter/lib/desktop/pages/desktop_home_page.dart` |
 
 No se incluyen el controlador de impresora, el de pantalla virtual ni la ventana del modo privacidad.
 

@@ -834,5 +834,18 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Habilitar la entrada Unicode"),
         ("unicode-input-tip", "Captura texto Unicode enviado por herramientas como KeePassXC Auto-Type. Requiere la fuente de entrada 1."),
         ("Remote terminal access requires an active desktop session", "Para acceder al terminal de forma remota se necesita una sesión de escritorio activa"),
+        ("ID of this computer", "ID de este equipo"),
+        ("Your technician may ask you for it.", "Tu técnico puede pedírtelo."),
+        ("Copy ID", "Copiar ID"),
+        ("Computer online", "Equipo en línea"),
+        ("Connecting to the server", "Conectando con el servidor"),
+        ("No connection to the server", "Sin conexión con el servidor"),
+        ("Ready to receive sessions", "Listo para recibir sesiones"),
+        ("Press Connect in the Lomira console and the session will open here.", "Pulsa «Conectar» en la consola de Lomira y la sesión se abrirá aquí."),
+        ("Install Lomira to receive sessions", "Instala Lomira para recibir sesiones"),
+        ("Windows only opens links from the console once Lomira is installed.", "Windows solo abre los enlaces de la consola si Lomira está instalado."),
+        ("Based on", "Basado en"),
+        ("Source code", "Código fuente"),
+        ("lomira_install_tip", "Instala Lomira para que se inicie con Windows y tu técnico pueda ayudarte cuando lo necesites."),
     ].iter().cloned().collect();
 }
