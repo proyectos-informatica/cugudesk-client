@@ -192,7 +192,7 @@ class ChatModel with ChangeNotifier {
               hideChatWindowOverlay();
             }
           },
-          backgroundColor: Theme.of(context).colorScheme.primary,
+          backgroundColor: MyTheme.accent,
           child: SvgPicture.asset('assets/chat2.svg'),
         ),
       );

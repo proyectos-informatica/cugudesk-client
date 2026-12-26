@@ -22,6 +22,11 @@ const kKeyTranslateMode = 'translate';
 const String kPlatformAdditionsIsWayland = "is_wayland";
 const String kPlatformAdditionsIsInstalled = "is_installed";
 const String kPlatformAdditionsIddImpl = "idd_impl";
+/// Código fuente de esta versión: la AGPL-3.0 obliga a ofrecerlo.
+const String kSourceCodeUrl =
+    'https://github.com/proyectos-informatica/cugudesk-client';
+const String kLicenseUrl = '$kSourceCodeUrl/blob/main/LICENCE';
+
 const String kPlatformAdditionsRustDeskVirtualDisplays =
     "rustdesk_virtual_displays";
 const String kPlatformAdditionsAmyuniVirtualDisplays =

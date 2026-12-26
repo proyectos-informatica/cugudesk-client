@@ -50,6 +50,12 @@ mod tests {
         tokio, Stream,
     };
 
+    /// Lomira: los tests de `trusted_devices` cambian una vez la carpeta de configuración de todo el
+    /// proceso. Si ocurre entre guardar y releer, la contraseña parece perdida. Aquí se fuerza antes.
+    fn fix_config_dir() {
+        crate::trusted_devices::tests::initialize_config();
+    }
+
     async fn connection() -> (Stream, Stream) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -217,6 +223,7 @@ mod tests {
 
     #[test]
     fn request_approval_does_not_save_personal_ab_password() {
+        fix_config_dir();
         for request_approval in [false, true] {
             let mut lc = client::LoginConfigHandler::default();
             lc.id = format!("request-approval-ab-password-test-{}", uuid::Uuid::new_v4());
@@ -241,6 +248,7 @@ mod tests {
 
     #[tokio::test]
     async fn cugu_one_time_password_is_sent_but_never_saved() {
+        fix_config_dir();
         let session = Session::<FlutterHandler>::default();
         let id = format!("one-time-password-test-{}", uuid::Uuid::new_v4());
         {
@@ -286,6 +294,7 @@ mod tests {
 
     #[tokio::test]
     async fn request_approval_preserves_saved_password() {
+        fix_config_dir();
         let (mut stream, mut peer) = connection().await;
         let id = format!("skip-saved-password-test-{}", uuid::Uuid::new_v4());
         let mut config = PeerConfig::default();

@@ -4,10 +4,20 @@
 Uso: python cugu/check.py [--tag client-vX.Y.Z-N]
 """
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+# Inter 4.1 y JetBrains Mono 2.304, de sus publicaciones oficiales.
+FONTS = {
+    "Inter-Regular.ttf": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+    "Inter-Medium.ttf": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872",
+    "Inter-Bold.ttf": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f",
+    "JetBrainsMono-Regular.ttf": "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f",
+    "JetBrainsMono-Bold.ttf": "5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb",
+}
 
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
@@ -47,6 +57,8 @@ def check_workflows():
         for uses in re.findall(r"^\s*(?:-\s*)?uses:\s*(\S+)", text, re.M):
             require(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", uses), f"{file.name}: {uses} no está fijada por SHA")
         require("secrets." not in text and "secrets:" not in text, f"{file.name}: usa secretos")
+        for command in ("cargo test --locked -p cugu_core", 'cargo test --locked --release --lib --features "$features"\n', "flutter test --no-pub"):
+            require(command in text, f"{file.name}: ya no se ejecuta «{command.strip()}»")
         require("pull_request_target" not in text, f"{file.name}: pull_request_target da permisos a código ajeno")
         require(re.search(r"^permissions:\n  contents: read\n", text, re.M), f"{file.name}: faltan permisos mínimos")
 
@@ -88,6 +100,7 @@ def check_patches():
     require("danger_accept" not in launch, "P4: se aceptan certificados no válidos")
     require('scheme="lomira"' in read("flutter/android/app/src/main/AndroidManifest.xml"), "P3: Android no abre lomira://")
     check_monitors()
+    check_brand()
 
 
 def function(source, name):
@@ -95,6 +108,35 @@ def function(source, name):
     match = re.search(rf"^pub fn {name}\(.*?^}}", source, re.M | re.S)
     require(match, f"no se encuentra {name}")
     return match.group(0) if match else ""
+
+
+def luminance(color):
+    channels = [int(color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast(a, b):
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def check_brand():
+    """P7: colores oficiales y legibles, tipografías intactas y ningún icono de RustDesk."""
+    dart = read("flutter/lib/common.dart")
+    colors = dict(re.findall(r"static const Color (\w+) = Color\(0xFF([0-9A-F]{6})\);", dart))
+    require(colors.get("navy") == "0F172A" and colors.get("cyan") == "06B6D4", "P7: colores no oficiales")
+    for text, background, minimum in [("FFFFFF", "accent", 4.5), ("FFFFFF", "button", 3), ("0F172A", "cyan", 4.5), ("FFFFFF", "navy", 4.5)]:
+        require(contrast(text, colors[background]) >= minimum, f"P7: el texto sobre {background} no se lee bien")
+    for name, digest in FONTS.items():
+        require(hashlib.sha256((ROOT / "flutter/assets" / name).read_bytes()).hexdigest() == digest, f"P7: {name} no es la oficial")
+    for name in ("OFL-Inter.txt", "OFL-JetBrainsMono.txt"):
+        require((ROOT / "flutter/assets" / name).exists(), f"P7: falta la licencia {name}")
+    base = re.search(r"RUSTDESK_COMMIT=(\w+)", read("cugu/base.env")).group(1)
+    icons = [":(glob)res/*.ico", ":(glob)res/*icon*.png", ":(glob)res/*x*.png", "flutter/assets/icon.svg", "flutter/windows/runner/resources", ":(glob)flutter/android/app/src/main/res/mipmap-*/*.png", "flutter/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png", "flutter/macos/Runner/AppIcon.icns"]
+    changed = set(git("diff", "--name-only", base, "--", *icons).splitlines())
+    same = [path for path in git("ls-files", "--", *icons).splitlines() if path not in changed]
+    require(not same, f"P7: siguen siendo de RustDesk: {', '.join(same)}")
 
 
 def check_monitors():

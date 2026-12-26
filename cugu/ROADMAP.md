@@ -10,6 +10,19 @@
 | 4 | `agent` en Linux, con y sin entorno gráfico | — |
 | 5 | `technician` en iOS; macOS | Cuenta de Apple Developer |
 
+## Pendiente
+
+- [ ] **Acciones con Node.js 20.** GitHub avisa de que `actions/checkout` (v4) y `KyleMayes/install-llvm-action`
+  (v2.0.9) usan una versión retirada y las fuerza a Node.js 24. Hoy funcionan. Hay que pasar a una versión que
+  declare Node.js 24, fijada por SHA, tras leer sus cambios. De `checkout` ya existe (v7); de
+  `install-llvm-action` v2.0.9 es la última y sigue en Node.js 20, así que habrá que esperar o descargar LLVM
+  directamente con su hash. Se cierra cuando la compilación pasa en verde sin el
+  aviso y `check.py` sigue exigiendo el SHA.
+- [ ] **Política de privacidad propia. Bloquea la distribución a clientes.** Hay que publicarla en una dirección
+  `https` estable y enlazarla en la app: en «Acerca de» y en el instalador de escritorio, y en los ajustes del
+  móvil, que todavía enlazan a la de RustDesk. Google Play y App Store también la exigen. Se cierra cuando los
+  enlaces funcionan y no queda ninguno a `rustdesk.com/privacy.html`.
+
 ## Móvil para técnicos
 
 Preparado ya:
