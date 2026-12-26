@@ -52,6 +52,7 @@ Future<void> _show(WidgetTester tester, Widget child,
 }
 
 /// Imagen de la pantalla, para revisarla sin compilar el programa. El CI la publica.
+/// Antes de pulsar nada: con una animación a medias, Flutter no deja capturar.
 Future<void> _capture(WidgetTester tester, String name) async {
   final boundary =
       tester.renderObject<RenderRepaintBoundary>(find.byKey(_screen));
@@ -132,9 +133,9 @@ void main() {
           theme: theme);
       // Sin instalar, Windows no abre los enlaces: no puede decir que está listo.
       expect(find.text('Listo para recibir sesiones'), findsNothing);
+      await _capture(tester, 'tecnico-sin-instalar-${entry.key}');
       await tester.tap(find.text('Instalar'));
       expect(installs, 1);
-      await _capture(tester, 'tecnico-sin-instalar-${entry.key}');
     });
 
     testWidgets('agente, tema ${entry.key}', (tester) async {
@@ -146,9 +147,9 @@ void main() {
       final text = tester.widget<Text>(find.text('123 456 789'));
       expect(text.style!.fontFamily, MyTheme.fontCode);
       expect(find.text('Equipo en línea'), findsOneWidget);
+      await _capture(tester, 'agente-${entry.key}');
       await tester.tap(find.text('Instalar'));
       expect(installs, 1);
-      await _capture(tester, 'agente-${entry.key}');
     });
   }
 
