@@ -101,6 +101,7 @@ def check_patches():
     require('scheme="lomira"' in read("flutter/android/app/src/main/AndroidManifest.xml"), "P3: Android no abre lomira://")
     check_monitors()
     check_brand()
+    check_home()
 
 
 def function(source, name):
@@ -137,6 +138,20 @@ def check_brand():
     changed = set(git("diff", "--name-only", base, "--", *icons).splitlines())
     same = [path for path in git("ls-files", "--", *icons).splitlines() if path not in changed]
     require(not same, f"P7: siguen siendo de RustDesk: {', '.join(same)}")
+
+
+def check_home():
+    """P7b: ni conexión a mano ni restos visuales de RustDesk, y siempre los enlaces que exige la AGPL."""
+    home = read("flutter/lib/desktop/pages/desktop_home_page.dart")
+    require("ConnectionPage(" not in home, "P7b: vuelve el campo para escribir un ID")
+    require("LinearGradient" not in home, "P7b: vuelve el aviso degradado de RustDesk")
+    require("canOpenLinks: !isWindows || bind.mainIsInstalled()" in home, "P7b: «listo» sin comprobar que está instalado")
+    require("warning: buildPresetPasswordWarning()" in home, "P7b: falta la alerta de contraseña preestablecida")
+    require("bind.mainOnMainWindowClose()" in home, "P7b: nadie atiende el cierre de la ventana")
+    widgets = read("flutter/lib/common/widgets/lomira_home.dart")
+    require("'https://rustdesk.com'" in widgets and "kSourceCodeUrl" in widgets, "P7b: faltan los enlaces de la AGPL")
+    require(len(re.findall(r"\bLomiraLegal\(tr:", widgets)) == 2, "P7b: las dos pantallas deben mostrar los enlaces de la AGPL")
+    require("bind." not in re.sub(r"//.*", "", widgets), "P7b: los widgets deben poder probarse sin Rust")
 
 
 def check_monitors():

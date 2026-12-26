@@ -248,13 +248,20 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFEFEFF2);
+  static const Color grayBg = Color(0xFFF1F5F9);
   // Lomira (P7), ver cugu/BRAND.md. Sobre [cyan] el texto va en [navy]: en blanco
   // no se lee. [accent] y [button] son tonos más oscuros del mismo cian, para los
   // fondos con texto o iconos blancos y para el tema claro.
   static const Color navy = Color(0xFF0F172A);
   static const Color navySurface = Color(0xFF1E293B);
   static const Color cyan = Color(0xFF06B6D4);
+  // Neutros de Lomira (P7b): fondo claro, líneas y textos secundarios.
+  static const Color surface = Color(0xFFF8FAFC);
+  static const Color line = Color(0xFFE2E8F0);
+  static const Color lineLight = Color(0xFFCBD5E1);
+  static const Color lineDark = Color(0xFF334155);
+  static const Color slate = Color(0xFF64748B);
+  static const Color slateLight = Color(0xFF94A3B8);
   static const String fontText = 'Inter';
   static const String fontCode = 'JetBrainsMono';
   static const Color accent = Color(0xFF0E7490);
@@ -382,8 +389,8 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.light,
     fontFamily: fontText,
-    hoverColor: Color.fromARGB(255, 224, 224, 224),
-    scaffoldBackgroundColor: Colors.white,
+    hoverColor: line,
+    scaffoldBackgroundColor: surface,
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
@@ -410,11 +417,11 @@ class MyTheme {
           )
         : null,
     textTheme: const TextTheme(
-        titleLarge: TextStyle(fontSize: 19, color: Colors.black87),
-        titleSmall: TextStyle(fontSize: 14, color: Colors.black87),
-        bodySmall: TextStyle(fontSize: 12, color: Colors.black87, height: 1.25),
+        titleLarge: TextStyle(fontSize: 19, color: navy),
+        titleSmall: TextStyle(fontSize: 14, color: navy),
+        bodySmall: TextStyle(fontSize: 12, color: navy, height: 1.25),
         bodyMedium:
-            TextStyle(fontSize: 14, color: Colors.black87, height: 1.25),
+            TextStyle(fontSize: 14, color: navy, height: 1.25),
         labelLarge: TextStyle(fontSize: 16.0, color: MyTheme.accent80)),
     cardColor: grayBg,
     hintColor: Color(0xFFAAAAAA),
@@ -572,7 +579,7 @@ class MyTheme {
     listTileTheme: listTileTheme,
     menuBarTheme: MenuBarThemeData(
         style: MenuStyle(
-            backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
+            backgroundColor: MaterialStatePropertyAll(navySurface))),
     colorScheme: ColorScheme.dark(
       primary: cyan,
       onPrimary: navy,
@@ -3695,7 +3702,7 @@ Widget loadIcon(double size) {
           ));
 }
 
-var imcomingOnlyHomeSize = Size(280, 300);
+var imcomingOnlyHomeSize = Size(340, 420);
 Size getIncomingOnlyHomeSize() {
   final magicWidth = isWindows ? 11.0 : 2.0;
   final magicHeight = 10.0;

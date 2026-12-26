@@ -153,6 +153,15 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter test --no-pub --timeout 60s
 
+      # Las pantallas principales, dibujadas por los tests: se revisan sin esperar a Windows.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: pantallas
+          path: flutter/build/lomira/*.png
+          retention-days: 7
+          if-no-files-found: error
+
   windows:
     name: Windows x64 (${{ matrix.role }})
     needs: bridge
